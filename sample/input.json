@@ -1,0 +1,614 @@
+{
+  "project_id": "varonis_20260409",
+  "bbp": {
+    "platform": "hackerone",
+    "handle": "varonis",
+    "name": "Varonis",
+    "score": 85.2
+  },
+  "scope": {
+    "identifier": "*.varonis.com",
+    "asset_type": "WILDCARD",
+    "eligible_for_bounty": true,
+    "max_severity": "critical",
+    "instruction": null,
+    "availability_requirement": null,
+    "confidentiality_requirement": null,
+    "integrity_requirement": null
+  },
+  "target": {
+    "subdomain": "*.varonis.com",
+    "ip": null,
+    "tech_stack": [],
+    "status_code": 0,
+    "title": null
+  },
+  "attack_points": [
+    {
+      "ap_id": "ap_001",
+      "url": "https://api.app.varonis.io/me/tenant",
+      "method": "GET",
+      "category": "exposure",
+      "priority": 1,
+      "evidence": {
+        "source": "gau",
+        "raw": "/me/tenant",
+        "llm_reasoning": "Tenant info endpoint. May leak tenant ID, org name, config without proper auth. Direct object reference to current tenant context."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_002",
+      "url": "https://app.varonis.io/graphql",
+      "method": "POST",
+      "category": "exposure",
+      "priority": 1,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/graphql",
+        "llm_reasoning": "GraphQL endpoint exposed. Introspection query may reveal full schema, mutations, sensitive queries. High-value target for data exfiltration and IDOR via nested queries."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_003",
+      "url": "https://app.varonis.io/v1/customer/secrets/credentials",
+      "method": "GET",
+      "category": "secret",
+      "priority": 1,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/v1/customer/secrets/credentials",
+        "llm_reasoning": "Credential storage API. If authorization is weak, direct access to stored credentials. Combined with /v1/customer/secrets/{link}/value? endpoint for secret value retrieval."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_004",
+      "url": "https://app.varonis.io/v1/customer/secrets/{link}/value?",
+      "method": "GET",
+      "category": "IDOR",
+      "priority": 1,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/v1/customer/secrets/{link}/value?",
+        "llm_reasoning": "Secret value retrieval by link identifier. If link is predictable or enumerable, attacker can retrieve other tenants' secrets. Classic IDOR on sensitive resource."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_005",
+      "url": "https://app.varonis.io/v1/customer/keys/{resource_id}",
+      "method": "GET",
+      "category": "IDOR",
+      "priority": 1,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/v1/customer/keys/{resource_id}",
+        "llm_reasoning": "Encryption key retrieval by resource_id. If tenant isolation is broken, cross-tenant key access possible. Also DELETE/PUT for key manipulation."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_006",
+      "url": "https://app.varonis.io/api/internal/enduser/vault",
+      "method": "GET",
+      "category": "auth_bypass",
+      "priority": 1,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/api/internal/enduser/vault",
+        "llm_reasoning": "Internal API exposed to frontend. 'vault' suggests credential/secret storage. Internal endpoints often lack proper authorization checks assuming network-level protection."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_007",
+      "url": "https://app.varonis.io/api/v1/Agent/register",
+      "method": "POST",
+      "category": "auth_bypass",
+      "priority": 2,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/api/v1/Agent/register",
+        "llm_reasoning": "Agent registration endpoint. If unauthenticated, attacker can register rogue agent to gain access to monitored data. Combined with /api/v1/Agent/activate for full agent lifecycle abuse."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_008",
+      "url": "https://app.varonis.io/usermanagement/{sidId}",
+      "method": "GET",
+      "category": "IDOR",
+      "priority": 2,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/usermanagement/{sidId}",
+        "llm_reasoning": "User management by SID. Enumerate SIDs to access other users' profiles. Also /usermanagement/{sidId}/roles for privilege escalation — change role assignments."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_009",
+      "url": "https://app.varonis.io/usermanagement/{sidId}/roles/{roleId}",
+      "method": "PUT",
+      "category": "auth_bypass",
+      "priority": 2,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/usermanagement/{sidId}/roles/{roleId}",
+        "llm_reasoning": "Role assignment endpoint. If authorization check only validates session but not privilege level, a low-privilege user could assign admin roles to themselves."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_010",
+      "url": "https://app.varonis.io/api-key/{keyId}/rotate",
+      "method": "POST",
+      "category": "IDOR",
+      "priority": 2,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/api-key/{keyId}/rotate",
+        "llm_reasoning": "API key rotation by keyId. If IDOR exists, attacker can rotate another user's API key, causing DoS and potentially capturing the new key in the response."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_011",
+      "url": "https://app.varonis.io/v1/cryptography/certificates/{certificateName}",
+      "method": "GET",
+      "category": "secret",
+      "priority": 2,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/v1/cryptography/certificates/{certificateName}",
+        "llm_reasoning": "Certificate retrieval by name. May expose private keys or certificates. /v1/cryptography/signpayload and /v1/cryptography/wrappayload? suggest full crypto operations available."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_012",
+      "url": "https://app.varonis.io/v1/cryptography/signpayload",
+      "method": "POST",
+      "category": "auth_bypass",
+      "priority": 2,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/v1/cryptography/signpayload",
+        "llm_reasoning": "Signing oracle. If accessible, attacker can sign arbitrary payloads, potentially forging tokens or certificates for authentication bypass."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_013",
+      "url": "https://app.varonis.io/api/v1/Agent/agentbyid/{agentId}",
+      "method": "GET",
+      "category": "IDOR",
+      "priority": 2,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/api/v1/Agent/agentbyid/{agentId}",
+        "llm_reasoning": "Agent lookup by numeric ID. Enumerate agentIds to access other organizations' agent configurations. Also /api/v1/Agent/hostid/ddhostid/{id} for host enumeration."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_014",
+      "url": "https://app.varonis.io/DataProtection/automations/{automationId}",
+      "method": "GET",
+      "category": "IDOR",
+      "priority": 2,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/DataProtection/automations/{automationId}",
+        "llm_reasoning": "DLP automation by ID. Also /delete, /disable, /enable sub-endpoints. IDOR could allow disabling another tenant's data protection rules — high business impact."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_015",
+      "url": "https://app.varonis.io/DataProtection/automations/{automationId}/delete",
+      "method": "POST",
+      "category": "IDOR",
+      "priority": 2,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/DataProtection/automations/{automationId}/delete",
+        "llm_reasoning": "Destructive action on DLP automation via IDOR. Deleting protection rules opens the target to data exfiltration without detection."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_016",
+      "url": "https://app.varonis.io/alert/{alertId}/status",
+      "method": "PUT",
+      "category": "IDOR",
+      "priority": 3,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/alert/{alertId}/status",
+        "llm_reasoning": "Alert status change by ID. Attacker could dismiss/close security alerts in another tenant, suppressing detection of ongoing attack."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_017",
+      "url": "https://app.varonis.io/api/internal/enduser/settings/locale",
+      "method": "GET",
+      "category": "auth_bypass",
+      "priority": 3,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/api/internal/enduser/settings/locale",
+        "llm_reasoning": "Internal API path pattern. Multiple /api/internal/* endpoints discovered: /enduser/vault, /enduser/plugin-check, /user-message. Internal APIs often skip auth middleware."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_018",
+      "url": "https://app.varonis.io/.well-known/openid-configuration",
+      "method": "GET",
+      "category": "exposure",
+      "priority": 3,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/.well-known/openid-configuration",
+        "llm_reasoning": "OIDC discovery endpoint. Reveals authorization server URLs, supported flows, token endpoints. Use to map full OAuth attack surface."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_019",
+      "url": "https://app.varonis.io/v1/authorize",
+      "method": "GET",
+      "category": "oauth_misconfig",
+      "priority": 3,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/v1/authorize",
+        "llm_reasoning": "OAuth2 authorization endpoint. Test for open redirect via redirect_uri, missing state parameter, authorization code replay. Combined with /v1/token and /v1/revoke for full flow."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_020",
+      "url": "https://app.varonis.io/login/sessionCookieRedirect",
+      "method": "GET",
+      "category": "oauth_misconfig",
+      "priority": 3,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/login/sessionCookieRedirect",
+        "llm_reasoning": "Session cookie redirect endpoint. Potential open redirect. If redirect target is not validated, attacker can steal session cookie via redirect to malicious domain."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_021",
+      "url": "https://app.varonis.io/idp/idx/introspect",
+      "method": "POST",
+      "category": "auth_bypass",
+      "priority": 3,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/idp/idx/introspect",
+        "llm_reasoning": "Okta IDX introspect endpoint. Can reveal authentication state, available authenticators, and potentially bypass MFA steps if interaction code is manipulated."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_022",
+      "url": "https://app.varonis.io/api/v1/authn",
+      "method": "POST",
+      "category": "auth_bypass",
+      "priority": 3,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/api/v1/authn",
+        "llm_reasoning": "Primary authentication API. Test for credential stuffing rate limits, MFA bypass via /api/v1/authn/introspect, password reset flow abuse via /api/v1/authn/recovery/password."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_023",
+      "url": "https://app.varonis.io/socai/conversation?",
+      "method": "GET",
+      "category": "IDOR",
+      "priority": 3,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/socai/conversation?",
+        "llm_reasoning": "AI conversation endpoint (SOC AI). Multiple sub-endpoints: /message?, /response?, /savedMessage, /templates?. IDOR on conversation IDs could leak security investigation context."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_024",
+      "url": "https://app.varonis.io/configuration",
+      "method": "GET",
+      "category": "exposure",
+      "priority": 3,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/configuration",
+        "llm_reasoning": "System configuration endpoint. Sub-paths: /indexing, /locations, /scope, /certificate/renewalDate. May expose internal infrastructure details, scope configuration, and certificate expiry."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_025",
+      "url": "https://app.varonis.io/license-information",
+      "method": "GET",
+      "category": "exposure",
+      "priority": 4,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/license-information",
+        "llm_reasoning": "License info disclosure. Reveals product tier, enabled features, expiry dates. Useful for reconnaissance — knowing which security features are disabled."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_026",
+      "url": "https://app.varonis.io/policy/GetPoliciesConfiguration",
+      "method": "GET",
+      "category": "exposure",
+      "priority": 3,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/policy/GetPoliciesConfiguration",
+        "llm_reasoning": "DLP policy configuration. Reveals what data protection rules are active. Attacker can identify gaps in coverage. Also /policy/DeletePolicies and /policy/UpdatePolicies for policy manipulation."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_027",
+      "url": "https://app.varonis.io/exclude/v2/{policyId}",
+      "method": "PUT",
+      "category": "IDOR",
+      "priority": 2,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/exclude/v2/{policyId}",
+        "llm_reasoning": "Policy exclusion management. Adding exclusions to security policies via IDOR could whitelist attacker activity from detection."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_028",
+      "url": "https://app.varonis.io/mddr/rawEvents?",
+      "method": "GET",
+      "category": "IDOR",
+      "priority": 3,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/mddr/rawEvents?",
+        "llm_reasoning": "MDDR raw security events. If tenant isolation is weak, access to other organizations' raw security event data. Also /mddr/customerContacts/{contactId} for IDOR."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_029",
+      "url": "https://app.varonis.io/v1/Collector/StartAgentsActivation",
+      "method": "POST",
+      "category": "auth_bypass",
+      "priority": 3,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/v1/Collector/StartAgentsActivation",
+        "llm_reasoning": "Collector agent activation. If accessible without proper admin auth, attacker can activate rogue collectors to intercept monitored data flows."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_030",
+      "url": "https://app.varonis.io/api/v1/Agent/refreshtoken/hostid?",
+      "method": "GET",
+      "category": "secret",
+      "priority": 2,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/api/v1/Agent/refreshtoken/hostid?",
+        "llm_reasoning": "Agent refresh token retrieval by host ID. If IDOR exists, attacker can obtain refresh tokens for other agents, gaining persistent access."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_031",
+      "url": "https://app.varonis.io/search",
+      "method": "POST",
+      "category": "injection",
+      "priority": 3,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/search",
+        "llm_reasoning": "Search functionality with /search/result? and /search/status? pattern. Also /AutoComplete?, /api/search, /v2/search/slim. Test for injection in search queries — potential NoSQL/SQL injection."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_032",
+      "url": "https://app.varonis.io/usermanagement/addvaronispersonneluser",
+      "method": "POST",
+      "category": "auth_bypass",
+      "priority": 2,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/usermanagement/addvaronispersonneluser",
+        "llm_reasoning": "Add Varonis personnel user. If authorization check is insufficient, attacker could create a Varonis support account with elevated privileges. Also /usermanagement/isvaronispersonnelallowed for probing."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_033",
+      "url": "https://app.varonis.io/usermanagement/jitnewuser",
+      "method": "POST",
+      "category": "auth_bypass",
+      "priority": 3,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/usermanagement/jitnewuser",
+        "llm_reasoning": "JIT (Just-In-Time) user provisioning. If exploitable, attacker can provision new user accounts on demand without admin approval."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_034",
+      "url": "https://monitoring.corp.varonis.io/",
+      "method": "GET",
+      "category": "exposure",
+      "priority": 4,
+      "evidence": {
+        "source": "gau",
+        "raw": "http://monitoring.corp.varonis.io/",
+        "llm_reasoning": "Internal corporate monitoring endpoint exposed. Also monitoring-ne.corp.varonis.io. Corp subdomain suggests internal infrastructure that should not be publicly accessible."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_035",
+      "url": "https://app.varonis.io/health/status",
+      "method": "GET",
+      "category": "exposure",
+      "priority": 5,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/health/status",
+        "llm_reasoning": "Health check endpoint. Also /health/status/email. May reveal internal service names, versions, database connectivity status, and email configuration."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_036",
+      "url": "https://app.varonis.io/generic/callfunction",
+      "method": "POST",
+      "category": "injection",
+      "priority": 2,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/generic/callfunction",
+        "llm_reasoning": "Generic function execution endpoint. Also /generic/call_function_flow and /generic/get_function_flow_result. If function name is user-controlled, potential RCE or server-side logic manipulation."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_037",
+      "url": "https://app.varonis.io/api/v1/sessions/me",
+      "method": "GET",
+      "category": "exposure",
+      "priority": 3,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/api/v1/sessions/me",
+        "llm_reasoning": "Session introspection. Returns current session details. Also /api/v1/sessions/me/lifecycle/refresh for session extension. Test session fixation and token refresh abuse."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_038",
+      "url": "https://app.varonis.io/eula/configuration",
+      "method": "GET",
+      "category": "exposure",
+      "priority": 5,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/eula/configuration",
+        "llm_reasoning": "EULA config and /eula/agree endpoint. May reveal deployment region, product version. /eula/agree could be called to accept terms on behalf of another user."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_039",
+      "url": "https://app.varonis.io/EmailSecurity/{incidentId}",
+      "method": "GET",
+      "category": "IDOR",
+      "priority": 3,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/EmailSecurity/{incidentId}",
+        "llm_reasoning": "Email security incident by ID. Also /attachment/{attachmentId} and /previewScreenshot/{dataId} sub-paths. IDOR could expose email content and attachments from other tenants."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_040",
+      "url": "https://app.varonis.io/state.json",
+      "method": "GET",
+      "category": "exposure",
+      "priority": 4,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/state.json",
+        "llm_reasoning": "Application state file. Also /system-version.json, /embedded-apps-schema.json, /error-and-warning-log-entries.json. May expose version info, feature flags, error details useful for further exploitation."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_041",
+      "url": "https://app.varonis.io/api/v1/DatAnswers/config",
+      "method": "GET",
+      "category": "exposure",
+      "priority": 4,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/api/v1/DatAnswers/config",
+        "llm_reasoning": "DatAnswers (AI search) configuration. Also /install, /reconfigure, /isInstallationAllowed. May reveal internal search infrastructure configuration and allow unauthorized reconfiguration."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_042",
+      "url": "https://app.varonis.io/idp/myaccount/password",
+      "method": "POST",
+      "category": "auth_bypass",
+      "priority": 3,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/idp/myaccount/password",
+        "llm_reasoning": "Password change via Okta IDP. Also /idp/myaccount/emails, /phones, /profile endpoints. Test if password change requires current password verification or can be performed with session token alone."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_043",
+      "url": "https://loginx-fdr.varonis.io/",
+      "method": "GET",
+      "category": "exposure",
+      "priority": 4,
+      "evidence": {
+        "source": "gau",
+        "raw": "http://loginx-fdr.varonis.io/",
+        "llm_reasoning": "Alternative login endpoint (loginx-fdr). 'fdr' likely FedRAMP/DR variant. May have different auth controls or be a staging environment with weaker security."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_044",
+      "url": "https://app.varonis.io/WidgetData",
+      "method": "POST",
+      "category": "injection",
+      "priority": 4,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/WidgetData",
+        "llm_reasoning": "Dashboard widget data endpoint. Also /WidgetData/preview, /Widgets/data, /Widgets/datasource. If datasource is user-controlled, potential for data source injection or SSRF."
+      },
+      "request_sample": null
+    },
+    {
+      "ap_id": "ap_045",
+      "url": "https://app.varonis.io/EdrExtractor/api/configurations",
+      "method": "GET",
+      "category": "exposure",
+      "priority": 4,
+      "evidence": {
+        "source": "linkfinder",
+        "raw": "/EdrExtractor/api/configurations",
+        "llm_reasoning": "EDR extractor configuration. Reveals how EDR data is collected. Also /EdrExtractor/api/defenderApp for Defender integration details."
+      },
+      "request_sample": null
+    }
+  ],
+  "created_at": "2026-04-09T12:11:30.094467533+09:00"
+}

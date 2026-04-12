@@ -1,0 +1,188 @@
+<svg width="1800" height="1080" viewBox="0 0 1800 1080" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1800" y2="1080" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F8F5EE"/>
+      <stop offset="1" stop-color="#EDF4F7"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="42" y1="38" x2="1758" y2="1042" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="1" stop-color="#F9FBFD" stop-opacity="0.99"/>
+    </linearGradient>
+    <filter id="shadow" x="0" y="0" width="1800" height="1080" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="12" stdDeviation="18" flood-color="#203149" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M1 1L10 6L1 11" stroke="#5B6B83" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <style>
+      .title { font: 700 36px 'Segoe UI', Arial, sans-serif; fill: #152338; }
+      .subtitle { font: 400 16px 'Segoe UI', Arial, sans-serif; fill: #64758C; }
+      .tiny { font: 700 12px 'Segoe UI', Arial, sans-serif; fill: #7B8B9F; letter-spacing: 0.12em; }
+      .section { font: 700 19px 'Segoe UI', Arial, sans-serif; fill: #1F3048; }
+      .body { font: 400 14px 'Segoe UI', Arial, sans-serif; fill: #6A7A90; }
+      .box-title { font: 700 18px 'Segoe UI', Arial, sans-serif; fill: #152338; }
+      .box-text { font: 400 13px 'Segoe UI', Arial, sans-serif; fill: #6A7A90; }
+      .chip { font: 700 13px 'Segoe UI', Arial, sans-serif; fill: #32445E; }
+      .badge { font: 700 13px 'Segoe UI', Arial, sans-serif; fill: #F4F7FB; }
+      .loop { font: 700 14px 'Segoe UI', Arial, sans-serif; fill: #7C67D8; }
+    </style>
+  </defs>
+
+  <rect width="1800" height="1080" rx="28" fill="url(#bg)"/>
+  <rect x="40" y="36" width="1720" height="1008" rx="28" fill="url(#panel)" filter="url(#shadow)"/>
+
+  <text x="88" y="100" class="title">Solve Engine Architecture</text>
+  <text x="88" y="130" class="subtitle">RR.json enters Solve, AI reasons within policy, real execution is gated, and findings are written to SR.json.</text>
+
+  <text x="88" y="182" class="tiny">PRODUCT FLOW</text>
+
+  <rect x="88" y="208" width="180" height="54" rx="18" fill="#DCEEFF"/>
+  <text x="132" y="242" class="box-title">Recon</text>
+
+  <rect x="328" y="208" width="180" height="54" rx="18" fill="#E7F6F3"/>
+  <text x="369" y="242" class="box-title">RR.json</text>
+
+  <rect x="568" y="198" width="240" height="74" rx="22" fill="#132A46"/>
+  <text x="632" y="242" class="badge">Solve Engine</text>
+
+  <rect x="868" y="208" width="180" height="54" rx="18" fill="#FCE3E8"/>
+  <text x="910" y="242" class="box-title">SR.json</text>
+
+  <rect x="1108" y="208" width="220" height="54" rx="18" fill="#EEF3F7"/>
+  <text x="1162" y="242" class="box-title">Auto-PoC / Report</text>
+
+  <line x1="268" y1="235" x2="328" y2="235" stroke="#5B6B83" stroke-width="3" stroke-linecap="round" marker-end="url(#arrow)"/>
+  <line x1="508" y1="235" x2="568" y2="235" stroke="#5B6B83" stroke-width="3" stroke-linecap="round" marker-end="url(#arrow)"/>
+  <line x1="808" y1="235" x2="868" y2="235" stroke="#5B6B83" stroke-width="3" stroke-linecap="round" marker-end="url(#arrow)"/>
+  <line x1="1048" y1="235" x2="1108" y2="235" stroke="#5B6B83" stroke-width="3" stroke-linecap="round" marker-end="url(#arrow)"/>
+
+  <text x="88" y="332" class="tiny">SOLVE INTERNAL STRUCTURE</text>
+  <rect x="88" y="356" width="1624" height="640" rx="28" fill="#FFFFFF" stroke="#D8E1E9" stroke-width="2"/>
+
+  <!-- layer containers -->
+  <rect x="118" y="438" width="270" height="500" rx="24" fill="#FBFCFD" stroke="#E0E7EE" stroke-width="2"/>
+  <text x="146" y="482" class="section">1. Intake Layer</text>
+  <text x="146" y="506" class="body">Receive RR.json and build one solve job per attack point.</text>
+
+  <rect x="412" y="438" width="310" height="500" rx="24" fill="#FBFCFD" stroke="#E0E7EE" stroke-width="2"/>
+  <text x="440" y="482" class="section">2. Reasoning Layer</text>
+  <text x="440" y="506" class="body">AI plans and mutates, but it starts with explicit policy context.</text>
+
+  <rect x="746" y="438" width="436" height="500" rx="24" fill="#FBFCFD" stroke="#E0E7EE" stroke-width="2"/>
+  <text x="774" y="482" class="section">3. Execution Layer</text>
+  <text x="774" y="506" class="body">Generated probes are filtered before execution. Tools remain separate.</text>
+
+  <rect x="1206" y="438" width="476" height="500" rx="24" fill="#FBFCFD" stroke="#E0E7EE" stroke-width="2"/>
+  <text x="1234" y="482" class="section">4. Evidence Layer</text>
+  <text x="1234" y="506" class="body">Results are collected, interpreted, coverage-gated, verified, and written to SR.json.</text>
+
+  <!-- Intake -->
+  <rect x="146" y="548" width="214" height="76" rx="20" fill="#DCEEFF"/>
+  <text x="172" y="593" class="box-title">RR.json Input</text>
+  <text x="172" y="615" class="box-text">attack points already prepared by recon</text>
+
+  <rect x="146" y="658" width="214" height="84" rx="20" fill="#E7F6F3"/>
+  <text x="172" y="703" class="box-title">AP Loader</text>
+  <text x="172" y="725" class="box-text">1 attack_point = 1 solve job</text>
+
+  <rect x="146" y="776" width="214" height="98" rx="20" fill="#FFF1DA"/>
+  <text x="172" y="821" class="box-title">Context Builder</text>
+  <text x="172" y="843" class="box-text">url, method, category,</text>
+  <text x="172" y="861" class="box-text">evidence, request_sample</text>
+
+  <line x1="253" y1="624" x2="253" y2="658" stroke="#5B6B83" stroke-width="3" stroke-linecap="round" marker-end="url(#arrow)"/>
+  <line x1="253" y1="742" x2="253" y2="776" stroke="#5B6B83" stroke-width="3" stroke-linecap="round" marker-end="url(#arrow)"/>
+
+  <!-- Reasoning -->
+  <rect x="440" y="532" width="254" height="86" rx="20" fill="#EEF3F7"/>
+  <text x="466" y="576" class="box-title">Policy Context</text>
+  <text x="466" y="598" class="box-text">scope, risk defaults, stop hints,</text>
+  <text x="466" y="616" class="box-text">disallowed mutation patterns</text>
+
+  <rect x="440" y="650" width="254" height="86" rx="20" fill="#FCE3E8"/>
+  <text x="466" y="695" class="box-title">AI Strategy Planner</text>
+  <text x="466" y="717" class="box-text">hypothesis, validation path, tool family</text>
+
+  <rect x="440" y="770" width="254" height="104" rx="20" fill="#ECE9FF"/>
+  <text x="466" y="815" class="box-title">AI Query Generator</text>
+  <text x="466" y="837" class="box-text">request generation, mutation,</text>
+  <text x="466" y="855" class="box-text">follow-up probe creation</text>
+
+  <line x1="360" y1="825" x2="440" y2="576" stroke="#5B6B83" stroke-width="3" stroke-linecap="round" marker-end="url(#arrow)"/>
+  <line x1="567" y1="618" x2="567" y2="650" stroke="#5B6B83" stroke-width="3" stroke-linecap="round" marker-end="url(#arrow)"/>
+  <line x1="567" y1="736" x2="567" y2="770" stroke="#5B6B83" stroke-width="3" stroke-linecap="round" marker-end="url(#arrow)"/>
+
+  <!-- Execution -->
+  <rect x="774" y="530" width="380" height="84" rx="20" fill="#F4EDFF" stroke="#D8CEF8" stroke-width="2"/>
+  <text x="800" y="575" class="box-title">Policy Enforcer</text>
+  <text x="800" y="597" class="box-text">block unsafe methods, paths, targets, auth switches, and retry patterns</text>
+
+  <rect x="774" y="646" width="380" height="74" rx="20" fill="#EEF3F7"/>
+  <text x="800" y="691" class="box-title">Tool Selector</text>
+  <text x="800" y="713" class="box-text">choose which tools this AP and probe need</text>
+
+  <rect x="774" y="752" width="380" height="74" rx="20" fill="#DCEEFF"/>
+  <text x="800" y="797" class="box-title">Tool Executor</text>
+  <text x="800" y="819" class="box-text">run the selected tools</text>
+
+  <text x="925" y="860" class="body">separate tool modules</text>
+
+  <rect x="774" y="886" width="86" height="38" rx="14" fill="#DCEEFF"/>
+  <text x="800" y="910" class="chip">Burp</text>
+
+  <rect x="870" y="886" width="96" height="38" rx="14" fill="#E7F6F3"/>
+  <text x="891" y="910" class="chip">Raw HTTP</text>
+
+  <rect x="976" y="886" width="86" height="38" rx="14" fill="#FFF1DA"/>
+  <text x="999" y="910" class="chip">Browser</text>
+
+  <rect x="1072" y="886" width="82" height="38" rx="14" fill="#FCE3E8"/>
+  <text x="1088" y="910" class="chip">Template</text>
+
+  <rect x="774" y="934" width="110" height="38" rx="14" fill="#ECE9FF"/>
+  <text x="796" y="958" class="chip">Response Diff</text>
+
+  <rect x="894" y="934" width="110" height="38" rx="14" fill="#E3F8F4"/>
+  <text x="919" y="958" class="chip">Auth Inspector</text>
+
+  <rect x="1014" y="934" width="140" height="38" rx="14" fill="#F4F8FB" stroke="#D8E1E9" stroke-width="2"/>
+  <text x="1035" y="958" class="chip">Schema / Surface</text>
+
+  <line x1="694" y1="822" x2="774" y2="572" stroke="#5B6B83" stroke-width="3" stroke-linecap="round" marker-end="url(#arrow)"/>
+  <line x1="964" y1="614" x2="964" y2="646" stroke="#5B6B83" stroke-width="3" stroke-linecap="round" marker-end="url(#arrow)"/>
+  <line x1="964" y1="720" x2="964" y2="752" stroke="#5B6B83" stroke-width="3" stroke-linecap="round" marker-end="url(#arrow)"/>
+
+  <!-- Evidence -->
+  <rect x="1234" y="520" width="420" height="84" rx="20" fill="#EEF3F7"/>
+  <text x="1260" y="565" class="box-title">Observation Store</text>
+  <text x="1260" y="587" class="box-text">requests, responses, diffs, artifacts, notes</text>
+
+  <rect x="1234" y="632" width="420" height="70" rx="20" fill="#DCEEFF"/>
+  <text x="1260" y="676" class="box-title">AI Analyzer</text>
+
+  <rect x="1234" y="730" width="420" height="78" rx="20" fill="#F4EDFF" stroke="#D8CEF8" stroke-width="2"/>
+  <text x="1260" y="775" class="box-title">Coverage Controller</text>
+  <text x="1260" y="795" class="box-text">continue vs stop is decided by explicit progress rules</text>
+
+  <rect x="1234" y="836" width="420" height="70" rx="20" fill="#E7F6F3"/>
+  <text x="1260" y="880" class="box-title">Verifier</text>
+
+  <rect x="1234" y="934" width="420" height="28" rx="10" fill="#132A46"/>
+  <text x="1260" y="953" class="badge">Finding Builder -> SR.json</text>
+
+  <line x1="1154" y1="789" x2="1234" y2="562" stroke="#5B6B83" stroke-width="3" stroke-linecap="round" marker-end="url(#arrow)"/>
+  <line x1="1444" y1="604" x2="1444" y2="632" stroke="#5B6B83" stroke-width="3" stroke-linecap="round" marker-end="url(#arrow)"/>
+  <line x1="1444" y1="702" x2="1444" y2="730" stroke="#5B6B83" stroke-width="3" stroke-linecap="round" marker-end="url(#arrow)"/>
+  <line x1="1444" y1="808" x2="1444" y2="836" stroke="#5B6B83" stroke-width="3" stroke-linecap="round" marker-end="url(#arrow)"/>
+  <line x1="1444" y1="906" x2="1444" y2="934" stroke="#5B6B83" stroke-width="3" stroke-linecap="round" marker-end="url(#arrow)"/>
+
+  <!-- Feedback loop -->
+  <path d="M1234 769 C1110 769 940 860 694 822" stroke="#8A6CF5" stroke-width="3" stroke-linecap="round" stroke-dasharray="8 8" marker-end="url(#arrow)"/>
+  <rect x="968" y="740" width="176" height="44" rx="14" fill="#F4EDFF" stroke="#D8CEF8" stroke-width="2"/>
+  <text x="991" y="767" class="loop">Coverage-gated loop</text>
+
+  <!-- captions -->
+  <text x="442" y="910" class="body">The AI sees policy before it thinks.</text>
+  <text x="776" y="996" class="body">Unsafe execution is blocked here, not only discouraged in the prompt.</text>
+  <text x="1236" y="994" class="body">Coverage decides whether exploration continues, instead of leaving that choice only to the LLM.</text>
+</svg>

@@ -1,0 +1,184 @@
+version: 1
+
+solve:
+  mode: "safe-default"
+  description: "Default policy for RR.json-driven solve validation"
+
+policy_context:
+  purpose: "Rules injected into AI planning and query generation prompts"
+  allowed_issue_categories:
+    - IDOR
+    - auth_bypass
+    - exposure
+    - secret
+    - injection
+    - takeover
+    - oauth_misconfig
+    - jwt_attack
+    - routing_inference
+    - redirect_candidate
+    - ssrf_candidate
+    - lfi_candidate
+    - upload_candidate
+    - tech_exposure
+  planning_defaults:
+    prefer_low_risk_probes: true
+    require_baseline_first: true
+    prefer_read_only_first: true
+    max_initial_tools: 3
+    require_reason_for_followup_probe: true
+  disallowed_mutations:
+    - "blind high-volume brute force"
+    - "unbounded credential guessing"
+    - "destructive object deletion"
+    - "state-changing bulk mutation"
+    - "unsafe file upload payloads by default"
+    - "out-of-scope SSRF destinations"
+  category_defaults:
+    IDOR:
+      preferred_tools:
+        - raw_http_runner
+        - response_diff
+        - auth_inspector
+      preferred_probe_style:
+        - baseline_replay
+        - identifier_mutation
+        - identity_context_diff
+    auth_bypass:
+      preferred_tools:
+        - raw_http_runner
+        - auth_inspector
+        - browser_runner
+      preferred_probe_style:
+        - missing_auth_header
+        - role_header_variation
+        - route_access_check
+    exposure:
+      preferred_tools:
+        - raw_http_runner
+        - template_scanner
+      preferred_probe_style:
+        - baseline_fetch
+        - metadata_exposure_check
+    redirect_candidate:
+      preferred_tools:
+        - browser_runner
+        - raw_http_runner
+      preferred_probe_style:
+        - redirect_target_variation
+        - callback_validation
+
+policy_enforcer:
+  purpose: "Hard execution gate before any real probe is sent"
+  allowed_tools:
+    - burp_adapter
+    - burp_replay
+    - raw_http_runner
+    - raw_http
+    - browser_runner
+    - browser_automation
+    - template_scanner
+    - response_diff
+    - session_diff_runner
+    - auth_inspector
+    - token_auth_inspector
+    - surface_explorer
+    - schema_surface_explorer
+  blocked_tools: []
+  http_rules:
+    allowed_methods:
+      - GET
+      - HEAD
+      - OPTIONS
+      - POST
+      - PUT
+      - PATCH
+      - DELETE
+    blocked_methods:
+      - DELETE
+    review_required_methods:
+      - POST
+      - PUT
+      - PATCH
+    max_requests_per_probe: 5
+    max_retries_per_probe: 1
+    follow_redirects: false
+    allow_file_upload: false
+  path_rules:
+    blocked_keywords:
+      - "/delete"
+      - "/remove"
+      - "/destroy"
+      - "/password"
+      - "/reset"
+      - "/billing"
+      - "/checkout"
+      - "/roles"
+      - "/admin/role"
+      - "/rotate"
+      - "/terminate"
+    review_required_keywords:
+      - "/upload"
+      - "/callback"
+      - "/oauth"
+      - "/token"
+      - "/auth"
+  target_rules:
+    allow_same_host_only: true
+    allow_subdomain_scope_only: true
+    allow_private_network_targets: false
+    allow_custom_callback_domains: false
+  auth_rules:
+    allow_identity_switching: false
+    allow_token_forgery_attempts: false
+    allow_session_reuse_across_users: false
+  category_blocks:
+    takeover:
+      auto_execute: false
+      reason: "Usually needs external ownership or verification constraints"
+    upload_candidate:
+      auto_execute: false
+      reason: "Upload flows are stateful and riskier by default"
+    ssrf_candidate:
+      auto_execute: false
+      reason: "SSRF targets need strict destination policy"
+
+coverage_controller:
+  purpose: "Deterministic control over exploration depth"
+  max_probe_loops: 3
+  stop_on_emit_finding: true
+  require_next_action: true
+  continue_if_any_signal:
+    - status_code_delta
+    - response_shape_delta
+    - auth_behavior_delta
+    - redirect_behavior_delta
+    - new_error_pattern
+    - new_exposed_field
+  continue_requires_min_signal_count: 1
+  stop_conditions:
+    - "no_new_signal"
+    - "probe_loop_limit_reached"
+    - "policy_block_triggered"
+    - "high_confidence_finding_emitted"
+  downgrade_rules:
+    weak_signal_to_informational: true
+    no_signal_to_normal: true
+
+verifier:
+  min_confidence_to_emit: 0.75
+  min_evidence_signals_to_emit: 2
+  require_structured_summary: true
+  require_reproduction_hints: true
+
+outputs:
+  sr_include:
+    - ap_id
+    - category
+    - verdict
+    - confidence
+    - summary
+    - selected_tools
+    - evidence_signals
+    - notes
+    - reproduction_hints
